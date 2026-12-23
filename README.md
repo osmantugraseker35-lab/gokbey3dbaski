@@ -35,22 +35,23 @@ Mavi prototip değil.
 - **Gövde:** iki parçalı ön cam ve orta dikme, tepe camları, burun altı (chin) camlar, 4 çerçevesiz yan pencere,
   küt burun, burun yanında pitot çubukları, cam silecekleri
 - **Yüzey:** panel çizgileri, perçin sıraları, servis ve yakıt kapakları, kapı çizgileri, kulplar, menteşeler,
-  sürgülü kapı rayı, kapı altında boydan basamak
-- **Motor kaportası:** ön hava girişleri, panjurlar, ızgara, ağız halkalı kısa yuvarlak egzozlar
-- **Ana rotor:** 5 profilli pala, kubbe kapak ve civataları, pala bağlantı civataları, damperler, hatve kolu ve
+  sürgülü kapı rayı, kapı altında boydan boru basamak
+- **Motor kaportası:** yanlarda oval tel kafesli hava girişleri, panjurlar, ağız halkalı kısa yuvarlak egzozlar
+- **Ana rotor:** 5 profilli pala, açık göbek mekanizması (flanş, mil somunu, kol kulakları), pala bağlantı civataları, damperler, hatve kolu ve
   çubukları, kök ve uç çizgileri; gövdede swashplate kulakları ve kumanda çubukları
-- **Kuyruk:** 4 palalı kuyruk rotoru ve göbek kumandası, kuyruk mili kaportası, istikamet ve irtifa dümeni çizgileri,
+- **Kuyruk:** geriye yatık ince dikme, tepede yuvarlak dişli kutusu, 4 palalı kuyruk rotoru ve göbek kumandası, kuyruk mili kaportası, istikamet ve irtifa dümeni çizgileri,
   yatay stabilizer, alt yüzgeç
 - **Alt takım:** çift burun tekeri ve makası, bijonlu ana teker jantları, sponsonlar
 - **Diğer:** bıçak ve çubuk antenler, yük kancası yuvası, seyir ve çakar ışıkları
-- **Yalnız renkli dosyada:** kokartlar, bayrak, burundaki küçük beyaz işaretler,
+- **Yalnız renkli dosyada:** kuyruk bomunda **TÜRK KARA KUVVETLERİ** yazısı (bu boyda 0,4 mm uçla basılamaz,
+  STL'de bom düzdür), kokartlar, bayrak, burundaki küçük beyaz işaretler,
   sarı pala uçları
 
 ## Boya
 
 Fotoğraflardaki teslim edilen araca göre: tek renk mat koyu zeytin (gri-yeşil) gövde, çerçevesiz koyu camlar,
-metal gri rotor göbeği ve iniş takımı, koyu metal egzoz, koyu palalar, siyah lastikler. Motor kaportasının
-yanında ve kuyruk kirişinin başında kırmızı-beyaz kokart, dikey kuyrukta Türk bayrağı.
+açık gümüş rotor göbeği, metal gri iniş takımı, koyu metal egzoz, koyu palalar, siyah lastikler. Her iki yanda, kuyruk
+kirişinin başında bir kırmızı-beyaz kokart, kuyruk bomunda siyah yazı, dikey kuyrukta Türk bayrağı.
 
 ## Klasörler
 
@@ -114,7 +115,7 @@ Boyayı yapıştırmadan önce yap; yapışma yüzlerini boyasız bırak. Yapı�
 7. Ana rotoru direğin üstündeki Ø2,8 mm pime tak (4,7 mm kör delik Ø3,1 mm, dönebilir; sabitlemek için bir damla CA).
 8. Tekerleri standdaki yuvalara oturt.
 
-Boya: gövde ve stabilizerler mat koyu zeytin, camlar koyu, rotor göbeği metal gri, palalar ve lastikler siyah
+Boya: gövde ve stabilizerler mat koyu zeytin, camlar koyu, rotor göbeği açık gümüş, kafes koyu, palalar ve lastikler siyah
 (renk sınırları için `render_yan.png` ve `kontrol_*.png` görüntülerine bak).
 
 Her geçmenin takılı halde kesiti:
@@ -138,6 +139,12 @@ blender --background --factory-startup --python gokbey_blender.py -- .
 (build123d ve `cad` aracı gerekir), Blender 5.3 ise renkli OBJ/GLB dosyalarını, renderları ve `.blend`
 sahnesini oluşturur. Teker yerleşimi değişmedikçe stand adımları (stand_pocket.py ve cad) atlanabilir. Gövde şekli `gokbey.py` içindeki `FUS` kesit tablosundan, detaylar ilgili
 sabitlerden değiştirilebilir.
+
+## Emin olunmayanlar
+
+- Sol yandaki yazı, kokart ve hava girişi sağ yanın aynısı kabul edildi.
+- Hava girişinin ve dişli kutusunun ölçüleri fotoğraftan göz kararıdır.
+- Rotor göbeği sadeleştirildi; gerçek mekanizmanın parçaları tek tek işlenmedi.
 
 ## Lisans
 

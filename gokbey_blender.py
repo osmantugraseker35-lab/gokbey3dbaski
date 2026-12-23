@@ -62,7 +62,7 @@ M_NAV_K = mat("Isik_kirmizi", (0.7, 0.02, 0.02), 0.0, 0.15)
 M_NAV_Y = mat("Isik_yesil", (0.02, 0.45, 0.12), 0.0, 0.15)
 M_SARI = mat("Uyari_sari", (0.42, 0.30, 0.05), 0.0, 0.9)
 MATS = {"cam": M_GLASS, "metal": M_EGZOZ, "siyah": M_BLACK, "lastik": M_TIRE,
-        "isik_kirmizi": M_NAV_K, "isik_yesil": M_NAV_Y}
+        "isik_kirmizi": M_NAV_K, "isik_yesil": M_NAV_Y, "tel": mat("Kafes_gri", (0.11, 0.115, 0.12), 0.2, 0.7)}
 PARTS = {}
 for n in NAMES:
     PARTS[n] = [load(os.path.join(LAY, n + ".stl"), n, {ROTOR: M_ROTOR}.get(n, M_BODY))]
@@ -92,9 +92,9 @@ for n in ("1_govde_sol", "2_govde_sag"):
         if abs(c.y) < 4.7 and any(abs(c.x - x) < w + 0.6 and abs(c.z - z) < h + 0.6
                                   and (abs(c.y) > 0.35 or abs(p.normal.y) < 0.9) for x, z, w, h in PLACE["pim"]):
             p.material_index = len(me.materials) - 1
-# ana rotor: gobek metal gri, kubbe govde renginde, palalar koyu
+# ana rotor: gobek acik gumus, palalar koyu
 rotor = PARTS[ROTOR][0]
-for m in (M_BODY, M_GREY, M_SARI): rotor.data.materials.append(m)
+for m in (mat("Gobek_gumus", (0.62, 0.63, 0.65), 0.6, 0.35), M_SARI): rotor.data.materials.append(m)
 # boya sinirlari duzgun ciksin diye ucgenler yaricap cizgisinden bolunur
 bm = bmesh.new(); bm.from_mesh(rotor.data)
 _cx = MX(5.55)
@@ -111,9 +111,8 @@ bb = [Vector(v) for v in rotor.bound_box]
 mil = Vector((MX(5.55), 0.0, min(v.z for v in bb)))      # gobek ekseni, rotorun alt yuzu
 for p in rotor.data.polygons:
     r_ = math.hypot(p.center.x - mil.x, p.center.y)
-    if r_ < 5.2: p.material_index = 1
-    elif r_ < 9.8: p.material_index = 2
-    elif r_ > 63.75: p.material_index = 3       # pala ucu isareti
+    if r_ < 9.8: p.material_index = 1
+    elif r_ > 63.75: p.material_index = 2       # pala ucu isareti
 
 # ---------------- kokartlar ve bayrak (yuzeye oturtulan ince cikartmalar) ----------------
 FONT = None
@@ -183,20 +182,38 @@ def place(o, side, cx, cz, flip, lift, ray_from, name, m):
     me.materials.clear(); me.materials.append(m)
     return o
 
+KALIN_YOL = r"C:\Windows\Fonts\arialbd.ttf"
+KALIN = bpy.data.fonts.load(KALIN_YOL) if os.path.exists(KALIN_YOL) else FONT or bpy.data.fonts.load("<builtin>")
+def bom_yazisi(boy_mm):
+    """Arial Bold satir, merkez (0,0), eni boy_mm; duz mesh."""
+    cu = bpy.data.curves.new("y", 'FONT'); cu.body = "TÜRK KARA KUVVETLERİ"; cu.font = KALIN
+    cu.size = 1.0; cu.space_character = 1.15; cu.space_word = 1.1
+    t = bpy.data.objects.new("y", cu); sc.collection.objects.link(t)
+    me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(t, do_unlink=True)
+    xs = [v.co.x for v in me.vertices]; k = boy_mm / (max(xs) - min(xs)); x0 = (max(xs) + min(xs)) / 2
+    for v in me.vertices: v.co = ((v.co.x - x0) * k, (v.co.y - 0.358) * k, 0)     # 0.358: buyuk harf ortasi
+    return me
+
 for side in (1, -1):
     DECALS = PARTS["1_govde_sol" if side > 0 else "2_govde_sag"]
     sd = "sol" if side > 0 else "sag"
-    # kirmizi-beyaz kokart: motor kaportasi yani ve kuyruk kirisi basi
-    for yer, x_m, z_m, r in (("kaporta", 6.85, 2.45, 1.5), ("kiris", 8.75, 2.05, 2.0)):
-        for i, (k, m) in enumerate(((1.0, M_RED), (0.68, M_WHITE), (0.34, M_RED))):
-            o = flat_solid(poly_mesh(circle(0, 0, r * k)), 0.03, 0.06)
-            DECALS.append(place(o, side, MX(x_m), MZ(z_m), False, 0.05 + 0.04 * i, 40, f"Kokart_{yer}_{i}_{sd}", m))
+    # kirmizi-beyaz kokart: her yanda bir tane, arka govde ile kuyruk kirisi birlesiminde
+    for i, (k, m) in enumerate(((1.0, M_RED), (0.68, M_WHITE), (0.34, M_RED))):
+        o = flat_solid(poly_mesh(circle(0, 0, 2.0 * k)), 0.03, 0.06)
+        DECALS.append(place(o, side, MX(8.55), MZ(2.02), False, 0.05 + 0.04 * i, 40, f"Kokart_{i}_{sd}", m))
+    # kuyruk bomunda yazi: bomun egimini izler, iki yanda da soldan saga okunur
+    me = bom_yazisi(27.8)
+    egim = 0.0558 * side                      # sol yanda saga dogru yukselir, sag yanda alcalir
+    for v in me.vertices: v.co.y += egim * v.co.x
+    o = flat_solid(me, 0.03, 0.04)
+    DECALS.append(place(o, side, MX(10.51), MZ(2.175), side > 0, 0.05, 40, f"Yazi_{sd}", M_BLACK))
     # burundaki kucuk beyaz isaretler: (x, z) gercek metre, en/boy mm
     for i, (x_m, z_m, en, boy) in enumerate(((0.64, 1.12, 1.6, 0.45), (0.90, 0.98, 0.45, 1.8))):
         o = flat_solid(poly_mesh([(-en / 2, -boy / 2), (en / 2, -boy / 2), (en / 2, boy / 2), (-en / 2, boy / 2)]), 0.03, 0.12)
         DECALS.append(place(o, side, MX(x_m), MZ(z_m), False, 0.05, 40, f"Isaret_{i}_{sd}", M_WHITE))
-    # Turk bayragi: dikey kuyrugun ortasinda, kenarliksiz (gonder tarafi buruna dogru), en/boy 1.5
-    G = 2.8; W = 1.5 * G; fx = MX(12.62) + W / 2; fz = MZ(3.15)   # fx: gonder kenari (on)
+    # Turk bayragi: dikey kuyrukta, kuyruk rotoru palalarinin arasinda, kenarliksiz (gonder tarafi buruna dogru), en/boy 1.5
+    G = 2.6; W = 1.5 * G; fx = MX(12.80) + W / 2; fz = MZ(2.93)   # fx: gonder kenari (on)
     def fl(pts, lift, nm, m, remesh=None):
         o = flat_solid(poly_mesh([(-x, y) for x, y in pts]), 0.03, remesh)
         return place(o, side, fx, fz, False, lift, 2.6, f"Bayrak_{nm}_{sd}", m)
@@ -241,6 +258,7 @@ try:
                         ("Dolgu", (math.radians(65), 0, math.radians(150)), 1.2)):
         L = bpy.data.objects.new(nm, bpy.data.lights.new(nm, 'SUN')); L.data.energy = en
         L.rotation_euler = rot; sc.collection.objects.link(L)
+        L.data.use_shadow = nm == "Gunes"           # zeminde tek golge
     sc.view_settings.view_transform = 'Standard'
 except Exception as e:
     print("EEVEE yok, Workbench:", e); sc.render.engine = 'BLENDER_WORKBENCH'
@@ -256,32 +274,41 @@ def shot(fname, loc, target, lens=85, ortho=None, res=(1600, 1000)):
     sc.render.image_settings.color_mode = 'RGB'; sc.render.image_settings.compression = 100
     sc.render.filepath = os.path.join(OUT, fname); bpy.ops.render.render(write_still=True)
 
+PARTS[ROTOR][0].visible_shadow = False      # pala golgeleri boyayi lekeli gosteriyor
 C = (-62.0, 0.0, 24.0)              # modelin ortasi (burun +X, sol taraf +Y)
 mt = (mil.x, 0.0, mil.z)
+# helikopterin tek basina gorundugu karelerde tekerlek altinda zemin, golgesi dussun
+bpy.context.view_layer.update()
+TABAN = min((o.matrix_world @ Vector(c)).z for objs in PARTS.values() for o in objs for c in o.bound_box)
+bpy.ops.mesh.primitive_plane_add(size=3000, location=(C[0], 0, TABAN - 0.01))
+zemin = bpy.context.active_object; zemin.name = "Zemin"
+zemin.data.materials.append(mat("Zemin", (0.42, 0.42, 0.40), 0.0, 0.9))
+def yakin(*a, **k):             # zeminsiz kare
+    zemin.hide_render = True; shot(*a, **k); zemin.hide_render = False
 shot("render_34.png", (110, -230, 110), C, lens=50)
-shot("render_yan.png", (C[0], -400, C[2] + 6), (C[0], 0, C[2] + 6), ortho=165, res=(1800, 900))
+shot("render_yan.png", (C[0], -400, C[2] + 46), (C[0], 0, C[2] + 6), ortho=165, res=(1800, 900))
 shot("render_kokpit.png", (55, -60, 40), (-12, 0, 18), lens=60, res=(1400, 1000))
-shot("render_kuyruk.png", (-95, -70, 55), (-128, 0, 30), lens=60, res=(1400, 1000))
-shot("render_rotor.png", (mt[0] + 30, -35, mt[2] + 28), (mt[0], 0, mt[2] + 2), lens=60, res=(1400, 1000))
-shot("render_ust.png", (C[0], 0, 400), (C[0], 0, 0), ortho=150, res=(1400, 1400))
-shot("render_yazi.png", (MX(7.6), -75, MZ(2.3)), (MX(7.6), 0, MZ(2.3)), lens=85, res=(1400, 1000))   # kokart, izgara, egzoz
+yakin("render_kuyruk.png", (-95, -70, 55), (-128, 0, 30), lens=60, res=(1400, 1000))
+yakin("render_rotor.png", (mt[0] + 30, -35, mt[2] + 28), (mt[0], 0, mt[2] + 2), lens=60, res=(1400, 1000))
+yakin("render_ust.png", (C[0], 0, 400), (C[0], 0, 0), ortho=150, res=(1400, 1400))
+yakin("render_yazi.png", (MX(10.1), -108, MZ(2.3)), (MX(10.1), 0, MZ(2.3)), lens=85, res=(1400, 800))   # yazi ve kokart
 shot("render_burun.png", (38, -48, 30), (-20, 0, 15), lens=80, res=(1400, 1000))
 PARTS[ROTOR][0].hide_render = True
-shot("render_kaporta.png", (MX(4.6) + 20, -75, MZ(5.0)), (MX(5.8), 0, MZ(2.6)), lens=70, res=(1400, 900))
+yakin("render_kaporta.png", (MX(4.6) + 20, -75, MZ(5.0)), (MX(5.8), 0, MZ(2.6)), lens=70, res=(1400, 900))
 PARTS[ROTOR][0].hide_render = False
-shot("render_alt.png", (C[0], 0, -400), (C[0], 0, 0), ortho=150, res=(1400, 1400))   # alttan (karin)
-shot("render_pencere.png", (MX(4.3), -70, MZ(1.9)), (MX(4.3), 0, MZ(1.9)), lens=85, res=(1400, 900))
-shot("render_egzoz.png", (MX(9.6), -40, MZ(3.6)), (MX(8.0), 0, MZ(2.85)), lens=60, res=(1400, 1000))
+yakin("render_alt.png", (C[0], 0, -400), (C[0], 0, 0), ortho=150, res=(1400, 1400))   # alttan (karin)
+yakin("render_pencere.png", (MX(4.3), -70, MZ(1.9)), (MX(4.3), 0, MZ(1.9)), lens=85, res=(1400, 900))
+yakin("render_egzoz.png", (MX(9.6), -40, MZ(3.6)), (MX(8.0), 0, MZ(2.85)), lens=60, res=(1400, 1000))
 def patlat(k):
     for pn, objs in PARTS.items():
         for o in objs:
             o.location = [k * v for v in PLACE["explode"][pn]]
 patlat(1.0)
-shot("render_parcalar.png", (170, -330, 230), (-68, 0, 24), lens=50, res=(1800, 1200))
+yakin("render_parcalar.png", (170, -330, 230), (-68, 0, 24), lens=50, res=(1800, 1200))
 patlat(0.0)
 for k in range(4):   # 4 yandan kontrol
     a = math.radians(90 * k)
-    shot(f"kontrol_{90*k:03d}.png", (C[0] + 400 * math.cos(a), 400 * math.sin(a), C[2] + 10), (C[0], 0, C[2] + 10),
+    shot(f"kontrol_{90*k:03d}.png", (C[0] + 400 * math.cos(a), 400 * math.sin(a), C[2] + 46), (C[0], 0, C[2] + 10),
          ortho=165, res=(1100, 700))
 
 # ---------------- stand (11_stand.stl, tekerler yuvalara oturur) ----------------
@@ -295,12 +322,9 @@ if all(os.path.exists(f) for f in (_sp, _so, os.path.join(STL_DIR, "11_stand.stl
     export("11_stand", [stand])
     SH = SO["H"] - SP["depth"]
     stand.location = (SP["xc"], 0, -SH)
-    bpy.ops.mesh.primitive_plane_add(size=3000, location=(C[0], 0, -SH - 0.01))
-    zemin = bpy.context.active_object; zemin.name = "Zemin"
-    zemin.data.materials.append(mat("Zemin", (0.42, 0.42, 0.40), 0.0, 0.9))
+    zemin.location.z = -SH - 0.01
     shot("render_stand.png", (C[0] + 130, -215, 100), (C[0] + 4, 0, 10), lens=55, res=(1600, 1000))
-    shot("render_stand_on.png", (SP["xc"], -250, 12), (SP["xc"], 0, 10), lens=55, res=(1600, 800))
-    bpy.data.objects.remove(zemin)
+    shot("render_stand_on.png", (C[0], -300, 12), (C[0], 0, 12), lens=55, res=(1600, 800))
 else:
     print("stand atlandi: 11_stand.stl, stand_pocket.json veya stand_olcu.json yok")
 
@@ -323,6 +347,7 @@ def etiket(txt, x, y, boy):
     o.data.materials.clear(); o.data.materials.append(M_BLACK); gecici.append(o)
 for i, (ad, yer) in enumerate(PLACE["montaj"]):
     etiket(f"{i + 1}. {ad}", yer[0], yer[1] - 16, 2.3)
+bpy.data.objects.remove(zemin)
 eski_motor = sc.render.engine
 sc.render.engine = 'BLENDER_WORKBENCH'
 sh.light = 'FLAT'; sh.show_cavity = False; sh.show_shadows = False; sh.show_object_outline = True

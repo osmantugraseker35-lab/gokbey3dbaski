@@ -221,13 +221,12 @@ pin = cyl([5.55, 0, 3.78], [5.55, 0, 3.78 + 4.2 * MM - PAH], 1.4 * MM) \
       + cyl([5.55, 0, 3.78 + 4.2 * MM - PAH], [5.55, 0, 3.78 + 4.2 * MM], 1.4 * MM, 1.1 * MM)   # rotor pimi
 
 # ------------------------------------------------------------ KUYRUK
-fin = Manifold()
-# dikey kuyruk: geri ok acili, kalinlik 1.8 mm, yanda profil yuvarlatma
-FIN = [[11.80, 2.40], [12.55, 4.20], [13.25, 4.30], [13.20, 2.35]]
+# dikey kuyruk: ince, geriye yatik boyun; ust ucunda yuvarlak disli kutusu
+FIN = [[12.05, 2.40], [12.80, 3.74], [13.30, 3.76], [13.12, 2.35]]
 fin = hull(prism_xz(FIN, -0.9 * MM, 0.9 * MM),
-           prism_xz([[11.95, 2.45], [12.60, 4.05], [13.05, 4.12], [13.05, 2.45]], -1.2 * MM, 1.2 * MM))
+           prism_xz([[12.20, 2.45], [12.82, 3.56], [13.12, 3.58], [13.00, 2.45]], -1.2 * MM, 1.2 * MM))
 for y0, y1 in ((0.92 * MM, 0.3), (-0.3, -0.92 * MM)):       # istikamet dumeni cizgisi
-    fin -= prism_xz([[12.76, 2.55], [12.80, 2.55], [13.00, 4.02], [12.96, 4.02]], y0, y1)
+    fin -= prism_xz([[12.82, 2.55], [12.86, 2.55], [13.06, 3.40], [13.02, 3.40]], y0, y1)
 # ventral (alt) yuzgec + kuyruk kizagi
 vfin = prism_xz([[12.55, 2.30], [12.85, 1.85], [13.05, 1.85], [13.05, 2.30]], -0.8 * MM, 0.8 * MM)
 # yatay stabilizor: kuyruk ucunda, genis, uclarda geri ok acili dikey plakalar
@@ -243,14 +242,15 @@ def stabilizer(sd):
     return m.translate([0, 0, STAB_Z])
 # kuyruk konisi altinda kucuk kizak yuzgeci
 vfin += prism_xz([[9.55, 1.95], [9.72, 1.60], [9.84, 1.60], [9.86, 1.98]], -0.8 * MM, 0.8 * MM)
-# kuyruk rotoru disli kutusu (kuyruk ust ucunda, sag tarafa cikinti)
+# kuyruk rotoru disli kutusu: dikmenin tepesinde, geriye dogru uzayan yuvarlak govde
 TR = np.array([12.95, 0.0, 3.62])
-gearbox = hull(ell([12.90, 0.10, 3.62], [0.28, 0.16, 0.22]), ell([13.05, 0.05, 3.55], [0.22, 0.12, 0.18]))
+gearbox = hull(ell([12.90, 0.10, 3.62], [0.28, 0.16, 0.22]), ell([12.98, 0.0, 3.66], [0.30, 0.17, 0.23]),
+               ell([13.42, 0.0, 3.70], [0.17, 0.11, 0.15]))
 # kuyruk rotoru pimi sag yarida; gobek ve palalar tek parca, arka yuzu duz
 tr_pin = cyl([12.95, 0.10, 3.62], [12.95, 0.57, 3.62], 1.0 * MM) + cyl([12.95, 0.57, 3.62], [12.95, 0.60, 3.62], 1.0 * MM, 0.7 * MM)
 TR_IC = 0.30            # rotorun tablaya basan yuzu (y)
 tail_rotor = cyl([12.95, TR_IC, 3.62], [12.95, 0.60, 3.62], 0.22) + ell([12.95, 0.60, 3.62], [0.14, 0.08, 0.14])
-TRR = 1.25
+TRR = 1.20
 TRT = 0.9 * MM
 for a in (45, 135, 225, 315):
     blade = hull(box([0.12, 0, -0.10], [0.14, TRT, 0.10]),
@@ -391,7 +391,8 @@ for outer in ((2.45, 3.52, 0.62, 2.62), (3.60, 6.28, 0.62, 2.60)):
 # surgulu kapi rayi cizgileri ve gerisi panel cizgileri
 lines += prism_xz([[3.60, 1.15], [7.60, 1.15], [7.60, 1.15 + W], [3.60, 1.15 + W]], -Y, Y)
 lines += prism_xz([[3.60, 2.66], [7.60, 2.66], [7.60, 2.66 + W], [3.60, 2.66 + W]], -Y, Y)
-lines += prism_xz([[8.35, 1.0], [8.35 + W, 1.0], [8.35 + W, 2.7], [8.35, 2.7]], -Y, Y)
+for z0, z1 in ((1.0, 1.76), (2.28, 2.7)):     # aradaki bosluk kokartin yeri
+    lines += prism_xz([[8.35, z0], [8.35 + W, z0], [8.35 + W, z1], [8.35, z1]], -Y, Y)
 lines += prism_xz([[1.0, 0.5], [1.0 + W, 0.5], [1.0 + W, 1.6], [1.0, 1.6]], -Y, Y)
 # cam yuvasi: govde yuzeyinin biraz disindan itibaren temizce oyulur (eski yontemde govde ile cam
 # ayni yuzeyi paylasiyordu, pencerelerde testere disleri cikiyordu); cam 0.12 mm iceride
@@ -403,22 +404,8 @@ for sd_y0, sd_y1 in ((0.05, Y), (-Y, -0.05)):
           + prism_xz([[1.36, 1.18], [1.45, 1.18], [1.45, 1.30], [1.36, 1.30]], sd_y0, sd_y1)
     body += (loft(FUS, shrink=-0.5 * MM) - fus_in) ^ pitot
 
-# kaporta yaninda izgarali motor hava girisi (rotor direginin arkasi): 5 x 3 dikdortgen goz,
-# kaportanin dik yan bolgesinde, tabani duz (y sabit), cubuklar 0.45 mm
 cowl_in = loft(COWL, n_ring=64, n_len=80, shrink=0.5 * MM)
 body += cowl_in - ex_holes   # kaporta altinda kalan panel cizgisi bosluklari dolsun (kesit yuzu duz)
-GOZ_TABAN = 0.70
-gozler, taban = Manifold(), Manifold()
-for i in range(5):
-    for j in range(3):
-        x, z = 5.80 + 0.12 * i, 2.74 + 0.115 * j
-        goz = [[x, z], [x + 0.075, z], [x + 0.075, z + 0.07], [x, z + 0.07]]
-        for y0, y1 in ((GOZ_TABAN, Y), (-Y, -GOZ_TABAN)):
-            gozler += prism_xz(goz, y0, y1)
-        for y0, y1 in ((GOZ_TABAN, GOZ_TABAN + 0.004), (-GOZ_TABAN - 0.004, -GOZ_TABAN)):
-            taban += prism_xz(goz, y0, y1)
-body -= gozler
-grille_floor = taban
 
 # ------------------------------------------------------------ DIS DETAYLAR
 # olculer metre (0.1 m = 1 mm): cizgi 0.4 mm genis / 0.28 mm derin, kabartma en az 0.4 mm genis
@@ -452,6 +439,10 @@ def outline(x0, x1, z0, z1, r=0.06):
 def disc_y(x, z, r, n=20):
     return cyl([x, -Y, z], [x, Y, z], r, r, n)
 
+# kuyruk bomu yazisi ve kokart yalniz renkli dosyalarda; altlarinda percin ve cizgi birakilmaz
+yazi_alani = both([[9.05, 1.90], [12.00, 2.07], [12.00, 2.46], [9.05, 2.34]])
+kokart_alani = disc_y(8.55, 2.02, 0.24)
+
 # panel cizgileri, servis kapaklari
 grooves = [outline(*h) for h in (
     (0.42, 0.86, 0.92, 1.20), (6.55, 7.20, 1.62, 2.20), (6.60, 7.45, 0.95, 1.45),
@@ -463,23 +454,25 @@ grooves += [both(seg(*s)) for s in (
     ((0.45, 0.80), (1.00, 0.72)), ((6.30, 1.55), (8.35, 1.55)))]
 for x, z, r in ((7.40, 1.76, 0.09), (6.95, 1.075, 0.05), (9.75, 2.16, 0.07)):    # yakit / servis kapagi
     grooves.append(disc_y(x, z, r + LW) - disc_y(x, z, r))
-body -= fus_g ^ union(grooves)
+body -= (fus_g ^ union(grooves)) - yazi_alani - kokart_alani
 
-# motor kaportasi: on hava girisleri, panjurlar, kapak cizgileri
-INTAKE = rrect(3.50, 4.15, 2.76, 3.02, 0.09)
+# motor kaportasi: yanda buyuk oval tel kafesli motor hava girisi, panjurlar, kapak cizgileri
+INTAKE = rrect(5.70, 6.75, 2.55, 3.14, 0.27)
 intake = union(prism_xz(INTAKE, *s) for s in SIDES)
-slats = union(both(rect(x, x + LW, 2.6, 3.3)) for x in (3.70, 3.92))
+teller = union([both(rect(x, x + LW, 2.4, 3.3)) for x in np.arange(5.85, 6.70, 0.145)]
+               + [both(rect(5.65, 6.8, z, z + LW)) for z in (2.665, 2.805, 2.945)])     # 0.4 mm cubuklar
 cowl_deep = cowl - loft(COWL, n_ring=64, n_len=80, shrink=0.45 * MM)
-body -= cowl_deep ^ (intake - slats)
+body -= cowl_deep ^ (intake - teller)
 intake_floor = (loft(COWL, n_ring=64, n_len=80, shrink=0.40 * MM)
-                - loft(COWL, n_ring=64, n_len=80, shrink=0.45 * MM)) ^ (intake - slats)
-lip = union(prism_xz(rrect(3.45, 4.20, 2.71, 3.07, 0.12), *s) for s in SIDES) - intake
+                - loft(COWL, n_ring=64, n_len=80, shrink=0.45 * MM)) ^ (intake - teller)
+lip = union(prism_xz(rrect(5.65, 6.80, 2.50, 3.19, 0.31), *s) for s in SIDES) - intake
 body += cowl_b ^ lip
-louvres = union(both(seg((x, 2.74), (x + 0.08, 2.98))) for x in (6.62, 6.76, 6.90, 7.04))
-cowl_lines = union([louvres, outline(4.35, 5.55, 2.78, 3.04), both(seg((3.30, 2.55), (3.30, 3.40))),
-                    both(seg((5.70, 2.55), (5.70, 3.40))), both(seg((7.30, 2.55), (7.30, 3.40))),
+louvres = union(both(seg((x, 2.74), (x + 0.08, 2.98))) for x in (6.86, 7.00, 7.14))
+cowl_lines = union([louvres, outline(4.35, 5.55, 2.78, 3.04),
+                    both(seg((3.30, 2.55), (3.30, 3.40))),
+                    both(seg((5.55, 2.55), (5.70, 3.40))), both(seg((7.30, 2.55), (7.30, 3.40))),
                     both(seg((8.45, 2.55), (8.45, 3.40)))])
-body -= cowl_g ^ cowl_lines
+body -= (cowl_g ^ cowl_lines) - kokart_alani
 
 # percin siralari (0.47 mm cap, 1.4 mm ara)
 def row(p, q, adim=0.14):
@@ -492,8 +485,7 @@ for p, q in (((3.70, 2.50), (7.45, 2.50)), ((2.62, 0.72), (6.30, 0.72)), ((1.12,
              ((8.45, 1.45), (8.45, 2.45)), ((9.43, 1.90), (9.43, 2.42)), ((10.23, 2.04), (10.23, 2.42)),
              ((11.23, 2.14), (11.23, 2.42)), ((6.40, 1.64), (6.40, 2.40))):
     rivets += row(p, q)
-rivets = [r - disc_y(6.85, 2.45, 0.21) for r in rivets]     # kaporta yani kokartinin yeri
-body += (fus_r ^ union(rivets)) - cut
+body += (fus_r ^ union(rivets)) - cut - yazi_alani - kokart_alani
 
 # kulplar, menteseler, surgulu kapi rayi
 hw = [rect(3.22, 3.42, 1.24, 1.30), rect(3.72, 3.94, 1.24, 1.30),          # kapi kulplari
@@ -505,11 +497,14 @@ body += fus_b ^ (cerceve - box([0.9, -0.05, 0], [3.2, 0.05, 3]))
 for x, z in ((7.40, 1.76),):
     body += fus_r ^ disc_y(x, z, 0.05)
 
-# kapi altinda boydan basamak (govdeye dolu bagli, desteksiz)
+# kapi altinda boydan boru basamak: ince ag ile govdeye bagli (desteksiz), uclari govdeye donuk
 for sd in (1, -1):
-    body += box([3.25, sd * 0.80, 0.61], [5.70, sd * 1.08, 0.68])
-    for x in (3.35, 4.45, 5.56):
-        body += box([x, sd * 0.80, 0.55], [x + 0.08, sd * 1.02, 0.66])
+    body += cyl([3.30, sd * 1.04, 0.63], [5.65, sd * 1.04, 0.63], 0.055, 0.055, 20)
+    for x in (3.30, 5.65):
+        body += ell([x, sd * 1.04, 0.63], [0.055] * 3) + cyl([x, sd * 1.04, 0.63], [x, sd * 0.80, 0.63], 0.055, 0.055, 20)
+    body += box([3.30, sd * 0.80, 0.575], [5.65, sd * 1.04, 0.685])      # ag boru kalinliginda: basamak havada baslamaz
+    for x in (3.55, 4.45, 5.35):
+        body += box([x, sd * 0.80, 0.55], [x + 0.09, sd * 1.02, 0.66])
 
 # kuyruk mili kaportasi (dilimli) ve ara disli kutusu
 shaft = cyl([9.20, 0, 2.525], [12.12, 0, 2.505], 0.085, 0.075, 24)
@@ -523,7 +518,7 @@ for pts in ([[10.40, 2.55], [10.52, 2.80], [10.62, 2.80], [10.64, 2.55]],
             [[4.30, 0.50], [4.40, 0.34], [4.50, 0.34], [4.54, 0.50]]):
     body += prism_xz(pts, -0.4 * MM, 0.4 * MM)
 body += ell([5.55, 0, 0.475], [0.16, 0.12, 0.07])                          # yuk kancasi yuvasi
-ISIK = {"isik_kirmizi": [((13.02, 0, 4.265), (0.08, 0.06, 0.06)), ((6.10, 0, 0.475), (0.07, 0.07, 0.06)),
+ISIK = {"isik_kirmizi": [((13.10, 0, 3.875), (0.08, 0.06, 0.06)), ((6.10, 0, 0.475), (0.07, 0.07, 0.06)),
                          ((7.45, -1.42, 0.70), (0.09, 0.05, 0.05))],
         "isik_yesil": [((7.45, 1.42, 0.70), (0.09, 0.05, 0.05))]}
 for ms in ISIK.values():
@@ -542,10 +537,11 @@ glass -= wiper
 
 # ---- renk katmanlari (sadece renkli OBJ/GLB/render icin, baskiya girmez)
 # siyah: rotor direginin arkasindaki hava giris izgarasi, egzoz ici
-black = grille_floor + intake_floor + ex_plugs
+black = intake_floor + ex_plugs
 kalin = union(prism_xy(seg(p, q, w + 0.012), 1.4, 3.0) for p, q, w in SILECEK)    # silecek boyasi: ust ve yanlar
 black += ((loft(FUS, shrink=-0.031) - fus) ^ kalin) - (loft(FUS, shrink=-0.025) ^ sil_plan)
 metal = ex_outer - cowl - fus - ex_holes
+tel = ((loft(COWL, n_ring=64, n_len=80, shrink=-0.003) - loft(COWL, n_ring=64, n_len=80, shrink=0.03)) ^ teller ^ intake) - ex_holes
 # lastikler: 0.05 mm buyuk siyah kaplama
 tires = Manifold()
 main_gears = {sd: main_gear(sd) for sd in (1, -1)}
@@ -626,6 +622,7 @@ def to_print(m):
 # renk katmani kabartidan 0.08 mm buyuk (ayni yuzeyde titresmesin)
 isik = {k: to_print(union(ell(c, [a + 0.008 for a in r]) for c, r in v) - fus - fin) for k, v in ISIK.items()}
 glass, metal, black, tires = to_print(glass), to_print(metal), to_print(black), to_print(tires)
+tel = to_print(tel)
 Z0 = -(ZMIN + FLAT)                # gercek z (m) -> model z (mm): z*10 + Z0
 MAST_TOP = np.array([-5.55 * S, 0.0, 3.80 * S - ZMIN - FLAT])   # ana rotorun oturdugu nokta (mm)
 
@@ -662,11 +659,15 @@ for a in [360 / NB * k for k in range(NB)]:
     rotor += bl.rotate([0, 0, a])
 hub = cyl([0, 0, 0], [0, 0, 3.2], 5.0, 4.6, 48)
 hub += cyl([0, 0, 0.3], [0, 0, 2.9], 8.6, 8.6, NB)            # besgen gobek plakasi: kollar arasi bosluk kalmasin
-hub += ell([0, 0, 3.0], [3.6, 3.6, 2.5], 40)                    # kubbe kapak
-for a in range(0, 360, 36):                                     # kapak civatalari
-    hub += cyl([4.1, 0, 2.5], [4.1, 0, 3.5], 0.35, 0.35, 10).rotate([0, 0, a])
+hub += cyl([0, 0, 3.0], [0, 0, 4.2], 3.4, 3.4, 40)              # gobek flansi
+hub += cyl([0, 0, 4.1], [0, 0, 5.4], 2.5, 2.5, 6)                # mil somunu (pim deligi: ustte 0.7, yanda 0.6 mm)
+for a in [360 / NB * k for k in range(NB)]:                      # flans civatalari ve kol baglanti kulaklari
+    hub += cyl([2.95, 0, 4.1], [2.95, 0, 4.8], 0.45, 0.45, 12).rotate([0, 0, a])
+    hub += box([3.0, -0.45, 2.9], [5.0, 0.45, 3.8]).rotate([0, 0, a])      # pala civatasindan (x=6) ayri dursun
 for a in [360 / NB * (k + 0.5) for k in range(NB)]:            # elastomerik yatak kabartilari
     hub += cyl([0, 0, 1.6], [5.8, 0, 1.6], 1.1, 1.1, 20).rotate([0, 0, a])
+for a in [360 / NB * (k + 0.5) for k in range(NB)]:            # kollar arasi centik: acik mekanizma gorunumu
+    hub -= cyl([7.9, 0, -1], [7.9, 0, 5], 1.7, 1.7, 24).rotate([0, 0, a])
 rotor = rotor + hub
 rotor = rotor - cyl([0, 0, -1], [0, 0, 4.7], 1.55, 1.55, 48) - cyl([0, 0, -0.01], [0, 0, 0.4], 1.9, 1.5, 48)   # kor pim deligi, 4.7 mm (pim 4.2)
 rotor = rotor ^ box([-100, -100, 0], [100, 100, 50])           # tabani duz
@@ -830,7 +831,7 @@ if __name__ == "__main__":
     # renk katmanlari ait olduklari parcaya gore ayrilir
     sag = box([-1e3, -1e3, -1e3], [1e3, 0, 1e3]); sol = box([-1e3, 0, -1e3], [1e3, 1e3, 1e3])
     katman = {}
-    for renk, m in (("cam", glass), ("metal", metal), ("siyah", black),
+    for renk, m in (("cam", glass), ("metal", metal), ("siyah", black), ("tel", tel),
                     ("isik_kirmizi", isik["isik_kirmizi"]), ("isik_yesil", isik["isik_yesil"])):
         katman[f"1_govde_sol__{renk}"] = m ^ sol
         katman[f"2_govde_sag__{renk}"] = m ^ sag
