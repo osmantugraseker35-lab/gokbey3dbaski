@@ -5,6 +5,7 @@ X: burundan kuyruga (+X geri), Y: yan (+Y = ucagin sag tarafi, kuyruk rotoru ora
 Parcalar desteksiz basilir: iki govde yarisi (kesit yuzunde, iki basili pimle birlesir),
 iki rotor, iki stabilizor, uc inis takimi, govde pimleri ve cerceveli antenler.
 """
+import math
 import struct
 import numpy as np
 from manifold3d import Manifold, CrossSection, Mesh, OpType, JoinType
@@ -560,19 +561,85 @@ def clean(m):
     return p[0] if len(p) == 1 else Manifold.batch_boolean(p, OpType.Add)
 
 solid = body
-# stabilizor: kuyrugu boydan boya gecen tek yuvada yan yana iki kama. Sol kama onde, sag kama arkada,
-# her biri karsi yan yuzeyin 0.4 mm gerisine kadar uzanir. Ust koseler pahli, ters takilmaz.
-Z_A, Z_B = 2.30 + STAB_Z, 2.43 + STAB_Z
-TENON = {-1: ([[12.25, Z_A], [12.4935, Z_A], [12.4935, Z_B], [12.30, Z_B], [12.25, Z_B - 0.05]], 0.19),
-         1: ([[12.5065, Z_A], [12.75, Z_A], [12.75, Z_B - 0.05], [12.70, Z_B], [12.5065, Z_B]], 0.17)}
-SLOT = [[12.237, Z_A - GAP], [12.763, Z_A - GAP], [12.763, Z_B - 0.0446], [12.7054, Z_B + GAP],
-        [12.2946, Z_B + GAP], [12.237, Z_B - 0.0446]]     # her yonde 0.13 mm bosluk
-stabs = {}
-for sd, (profil, uc) in TENON.items():
-    t = hull(prism_xz(grown(profil, -0.2 * MM), *sorted((-sd * uc, sd * 0.30))),
+# stabilizor: her kama kendi yuvasinda, aralarinda 1 mm bolme. Onde sol kama (dar ve yuksek), arkada
+# sag kama (genis ve alcak): biri otekinin yuvasina sigmaz. Yuvalar kor, bomun iki yanindaki
+# damla bicimli kaporta agza kadar 0.6 mm cidar birakir; takiliyken yalniz birlesme cizgisi gorunur. Tek ust
+# koseleri pahli, bas asagi ya da on-arka ters parca kendi yuvasina da girmez.
+Z_A, Z_B = 2.30 + STAB_Z, 2.43 + STAB_Z     # stabilizer plakasinin kok yuksekligi
+TENON = {-1: (12.25, 12.40, 2.2355, 2.4105, 1.0 * MM, 0.12),     # x0, x1, z0, z1, pah eni, uc
+         1: (12.53, 12.75, 2.273, 2.393, 1.2 * MM, 0.12)}
+KZ = 0.95 * MM                          # pahin dikey kenari
+# kaporta: (x, alt, ust, yan yuz) yuvalarin cevresinde 0.6 mm cidar birakan cekirdek. Onde ve arkada
+# bom yuzeyine teget incelir, alt ve ust kenari yuvarlaktir
+KAPORTA = [(12.177, 2.1625, 2.4835, 0.260), (12.413, 2.1625, 2.4835, 0.239), (12.823, 2.200, 2.466, 0.202)]
+BURUN, KUYRUK = 4.8 * MM, 2.5 * MM      # one ve arkaya incelme boyu
+YUVARLAK = 0.5 * MM                     # alt ve ust kenar yuvarlamasi
+HALKA = (12.02, 12.08)                  # bomdaki panel oyugu, kaporta altinda doldurulur
+
+def bom_eni(x, z):
+    if HALKA[0] < x < HALKA[1]:
+        w = (x - HALKA[0]) / (HALKA[1] - HALKA[0])
+        return (1 - w) * bom_eni(HALKA[0], z) + w * bom_eni(HALKA[1], z)
+    s = body ^ box([x - 0.001, 0, z - 0.001], [x + 0.001, 1, z + 0.001])
+    return 0.0 if s.is_empty() else s.bounding_box()[4]
+
+def bom_alti(x):
+    s = body ^ box([x - 0.001, 0, 1.5], [x + 0.001, 0.021, 2.4])
+    return s.bounding_box()[2]
+
+def kaporta():
+    kx, alt, ust, yuz = (np.array(c) for c in zip(*KAPORTA))
+    x0, x1 = kx[0] - BURUN, kx[-1] + KUYRUK
+    xs = np.unique(np.concatenate([np.linspace(x0, kx[0], 25), np.linspace(kx[0], kx[-1], 17), [kx[1]],
+                                   np.linspace(kx[-1], x1, 15), np.linspace(*HALKA, 5)]))
+    nz, IC = 61, 0.02
+    V = []
+    for x in xs:
+        t = min(max((kx[0] - x) / BURUN, (x - kx[-1]) / KUYRUK, 0.0), 1.0)
+        s = 1 - t * t * (3 - 2 * t)                       # iki ucta egimi sifir
+        a, u, f = np.interp(x, kx, alt), np.interp(x, kx, ust), np.interp(x, kx, yuz)
+        if x < kx[0]: f = yuz[0] + (kx[0] - x) * 0.089
+        om, yari = (a + u) / 2, (u - a) / 2 * (0.6 + 0.4 * s)
+        za, zu = max(om - yari - YUVARLAK * s, bom_alti(x) + 0.004), om + yari + YUVARLAK * s + 0.002
+        for z in om + (zu - za) / 2 * -np.cos(np.linspace(0, np.pi, nz)) + (za + zu) / 2 - om:
+            d = min(max((abs(z - om) - yari) / (YUVARLAK * s + 1e-9), 0.0), 1.0)
+            g = math.sqrt(1 - d * d)
+            yb = bom_eni(x, z) - 0.002
+            V.append((x, max(yb + max(f - yb, 0.0) * g * s, IC + 0.001), z))
+    n, m = len(xs), len(V)
+    V += [(x, IC, z) for x, _, z in V]
+    F = []
+    def dortgen(a, b, c, d): F.extend([(a, b, c), (a, c, d)])
+    for i in range(n - 1):
+        for j in range(nz - 1):
+            a, b = i * nz + j, (i + 1) * nz + j
+            dortgen(a, a + 1, b + 1, b)                   # dis yuz
+            dortgen(m + a, m + b, m + b + 1, m + a + 1)   # ic yuz
+        a, b = i * nz, (i + 1) * nz
+        dortgen(a, b, m + b, m + a)
+        dortgen(a + nz - 1, m + a + nz - 1, m + b + nz - 1, b + nz - 1)
+    for j in range(nz - 1):
+        a, b = j, (n - 1) * nz + j
+        dortgen(a, m + a, m + a + 1, a + 1)
+        dortgen(b, b + 1, m + b + 1, m + b)
+    k = Manifold(Mesh(vert_properties=np.array(V, np.float32), tri_verts=np.array(F, np.uint32)))
+    assert k.status().name == "NoError" and k.volume() > 0, (k.status(), k.volume())
+    return k
+
+k = kaporta()
+solid += k + k.mirror([0, 1, 0])
+stabs, slots = {}, Manifold()
+for sd, (x0, x1, z0, z1, kx, uc) in TENON.items():
+    profil = [[x0, z0], [x1, z0], [x1, z1], [x0 + kx, z1], [x0, z1 - KZ]]
+    kl = math.hypot(kx, KZ)
+    yuva = [[x0 - GAP, z0 - GAP], [x1 + GAP, z0 - GAP], [x1 + GAP, z1 + GAP],
+            [x0 + kx - GAP * (kl - kx) / KZ, z1 + GAP],
+            [x0 - GAP, z1 - KZ + GAP * (kl - KZ) / kx]]     # her yonde 0.13 mm bosluk
+    slots += prism_xz(yuva, *sorted((-sd * (uc + GAP), sd * 0.45)))     # kor yuva, kendi yanina acik
+    k = hull(prism_xz(grown(profil, -0.2 * MM), *sorted((-sd * uc, sd * 0.30))),
              prism_xz(profil, *sorted((-sd * (uc - PAH), sd * 0.30))))
-    stabs[sd] = clean((stabilizer(sd) - solid) + t)
-slots = prism_xz(SLOT, -0.45, 0.45)
+    k -= k - solid - box([12.0, -0.5, Z_A], [13.0, 0.5, Z_B])     # govde disina plakadan tasmasin
+    stabs[sd] = clean((stabilizer(sd) - solid) + k)
 
 # inis takimi kamalari ve yuvalari, uclari pahli
 def key(pts, z0, z1):
