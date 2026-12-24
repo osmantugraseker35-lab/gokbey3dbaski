@@ -289,14 +289,14 @@ nose_gear += box([1.60, -0.07, 0.09], [1.72, 0.07, 0.30])
 nose_gear += prism_xz([[1.74, 0.14], [1.93, 0.32], [1.76, 0.40]], -0.035, 0.035)   # makas
 for sd in (1, -1):
     nose_gear += cyl([1.65, sd * 0.20, 0.08], [1.65, sd * 0.245, 0.08], 0.055, 0.055, 16)
-# govdeye giren kama: on koseleri pahli, ters takilmaz
-NOSE_KEY = [[1.68, -0.05], [1.73, -0.10], [1.90, -0.10], [1.90, 0.10], [1.73, 0.10], [1.68, 0.05]]
+# govdeye giren kama: dikdortgen, on koseleri pahli; 90 derece donuk ya da ters takilmaz
+NOSE_KEY = [[1.68, -0.03], [1.75, -0.10], [2.00, -0.10], [2.00, 0.10], [1.75, 0.10], [1.68, 0.03]]
 
 # ana tekerler: duz ic yuz tablaya, bacak ve destek kolu ayni duzlemde
 MG_IN, MG_LEG = 1.02, 1.16
 
 def main_key(sd):
-    pts = [[7.02, MG_IN + 0.07], [7.09, MG_IN], [7.22, MG_IN], [7.22, MG_IN + 0.20], [7.02, MG_IN + 0.20]]
+    pts = [[7.02, MG_IN + 0.10], [7.12, MG_IN], [7.32, MG_IN], [7.32, MG_IN + 0.20], [7.02, MG_IN + 0.20]]
     return [[x, sd * y] for x, y in pts]
 
 def main_gear(sd):
@@ -564,13 +564,13 @@ def clean(m):
     return p[0] if len(p) == 1 else Manifold.batch_boolean(p, OpType.Add)
 
 solid = body
-# stabilizor: her kama kendi yuvasinda, aralarinda 1 mm bolme. Onde sol kama (dar ve yuksek), arkada
-# sag kama (genis ve alcak): biri otekinin yuvasina sigmaz. Yuvalar kor, bomun iki yanindaki
-# damla bicimli kaporta agza kadar 0.6 mm cidar birakir; takiliyken yalniz birlesme cizgisi gorunur. Tek ust
-# koseleri pahli, bas asagi ya da on-arka ters parca kendi yuvasina da girmez.
+# stabilizor: her kama kendi yuvasinda, aralarinda 1 mm bolme. Onde sol kama (kisa ve yuksek), arkada
+# sag kama (uzun ve alcak): biri otekinin yuvasina sigmaz, sol kama 90 derece de donmez. Yuvalar kor,
+# bomun iki yanindaki damla bicimli kaporta agza kadar 0.6 mm cidar birakir; takiliyken yalniz birlesme
+# cizgisi gorunur. Tek ust koseleri pahli, bas asagi ya da on-arka ters parca kendi yuvasina da girmez.
 Z_A, Z_B = 2.30 + STAB_Z, 2.43 + STAB_Z     # stabilizer plakasinin kok yuksekligi
-TENON = {-1: (12.25, 12.40, 2.2355, 2.4105, 1.0 * MM, 0.12),     # x0, x1, z0, z1, pah eni, uc
-         1: (12.53, 12.75, 2.273, 2.393, 1.2 * MM, 0.12)}
+TENON = {-1: (12.19, 12.41, 2.2430, 2.4030, 1.0 * MM, 0.12),     # x0, x1, z0, z1, pah eni, uc
+         1: (12.53, 12.80, 2.278, 2.388, 1.2 * MM, 0.12)}
 KZ = 0.95 * MM                          # pahin dikey kenari
 # kaporta: (x, alt, ust, yan yuz) yuvalarin cevresinde 0.6 mm cidar birakan cekirdek. Onde ve arkada
 # bom yuzeyine teget incelir, alt ve ust kenari yuvarlaktir
@@ -649,7 +649,9 @@ def key(pts, z0, z1):
     return hull(prism_xy(pts, z0, z1 - PAH), prism_xy(grown(pts, -PAH), z0, z1))
 
 sockets = prism_xy(NOSE_KEY, 0.30, 0.88, GAP)
-nose_part = clean((nose_gear - solid) + key(NOSE_KEY, 0.40, 0.85))
+# kamanin arka alti 45 derece: teker dik basilirken desteksiz cikar
+nose_part = clean((nose_gear - solid) + key(NOSE_KEY, 0.40, 0.85)
+                  - prism_xz([[1.85, 0.39], [2.02, 0.39], [2.02, 0.56]], -0.11, 0.11))
 main_parts = {}
 for sd in (1, -1):
     k = main_key(sd)
