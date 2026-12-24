@@ -327,23 +327,26 @@ small += prism_xz([[5.2, 0.50], [5.32, 0.25], [5.42, 0.25], [5.48, 0.50]], -0.8 
 ROD_R = 0.5 * MM / np.cos(np.pi / 8)       # sekizgen, 1 mm anahtar agzi
 RODS = []
 
-def slab(o, axes, a, b, l0, l1, ch=0.0):
-    """o'dan u boyunca l0..l1, kesiti a x b olan dil; ch: l0 ucundaki pah."""
+def slab(o, axes, a, b, l0, l1, ch=0.0, kir=None):
+    """o'dan u boyunca l0..l1, kesiti a x b olan dil; ch: l0 ucundaki pah; kir: alt arka koseyi y+z=kir'den keser."""
     M = np.column_stack([*axes, o]).tolist()
     part = lambda g, z0: Manifold.cube([a - 2 * g, b - 2 * g, l1 - z0]).translate([g - a / 2, g - b / 2, z0])
     m = hull(part(ch, l0), part(0, l0 + ch)) if ch else part(0, l0)
+    if kir is not None: m = m.trim_by_plane([0, 2**-.5, 2**-.5], kir * 2**-.5)
     return m.transform(M)
 
-# geriye yatik cubuk antenler: govdedeki ucu 2 x 1 mm yassi dil
+# geriye yatik cubuk antenler: govdedeki ucu 1.5 x 1 mm yassi dil
 for sd in (1, -1):
     base = np.array([2.70, sd * 0.42, 2.50]); u = np.array([0.22, sd * 0.05, 0.45]); u /= np.linalg.norm(u)
     n = np.cross(u, [0, 1, 0]); n /= np.linalg.norm(n)
     axes = (np.cross(n, u), n, u)                     # kalinlik, en, boy
     p0, p1 = base - 0.33 * u, base + 0.50 * u
     stick = Manifold.cylinder(float(np.linalg.norm(p1 - p0)), ROD_R, -1, 8).rotate([0, 0, 22.5]).transform(np.column_stack([*axes, p0]).tolist())
+    q0 = p0 - 0.35 * MM * n          # dil geride ve 1.5 mm: onundeki panel cizgisine duvar kalsin
+    kir = 0.45 * MM                  # anahtar: alt arka kose kirik, anten ters oturmaz
     RODS.append({"p0": p0, "p1": p1, "u": u, "axes": axes, "L": 0.80, "solid": stick,
-                 "tab": slab(p0, axes, 1.0 * MM, 2.0 * MM, 0.0, 0.45, PAH * 0.7),
-                 "hole": slab(p0, axes, 1.0 * MM + 2 * GAP, 2.0 * MM + 2 * GAP, -0.4 * MM, 0.70)})
+                 "tab": slab(q0, axes, 1.0 * MM, 1.5 * MM, 0.0, 0.45, PAH * 0.7, kir),
+                 "hole": slab(q0, axes, 1.0 * MM + 2 * GAP, 1.5 * MM + 2 * GAP, -0.4 * MM, 0.70, kir=kir - GAP * 2**.5)})
 
 burun = ell([0.106, 0, 1.02], [0.244] * 3) ^ box([-1, -1, 0], [0.001, 1, 2])   # yuvarlak burun ucu
 body = fus + burun + cowl + spons + det + mast_base + mast + swash + pin + fin + vfin + gearbox + small
@@ -668,7 +671,7 @@ for pn in PINS:
     holes += prism_xz(grown(pr, GAP), -PIN_D, PIN_D) \
            + hull(prism_xz(grown(pr, GAP + PAH), -0.001, 0.001), prism_xz(grown(pr, GAP), -PAH, PAH))
 for r in RODS:
-    r["solid"] += r["tab"] ^ solid            # dil govde yuzeyiyle ayni hizada biter
+    r["solid"] = (r["solid"] - solid) + (r["tab"] ^ solid)   # govde icinde yalniz dil; yuzeyle ayni hizada biter
 for r in RODS:
     holes += r["hole"]
 
@@ -827,6 +830,20 @@ def sprue():
         parts.append(box([-2.5, y, 0], [8.0, y + 1.5, 1.0]))
     return Manifold.batch_boolean(parts, OpType.Add)
 
+def kenar_kapat(m):
+    """STL'de ikiden fazla yuzun bulustugu kenarlari mikron boyunda dolguyla kapat."""
+    for tur in range(1, 6):
+        me = m.to_mesh()
+        U, inv = np.unique(np.asarray(me.vert_properties, np.float32)[:, :3], axis=0, return_inverse=True)
+        F = inv.ravel()[np.asarray(me.tri_verts)]
+        F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+        e, c = np.unique(np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1), axis=0, return_counts=True)
+        if not (c != 2).any():
+            break
+        uc = Manifold.sphere(0.012 * tur, 4)
+        m = merge(Manifold.batch_boolean([m] + [hull(*(uc.translate(U[i].tolist()) for i in k)) for k in e[c != 2]], OpType.Add))
+    return m
+
 PRN = {}
 for n in NAMES:
     if n == "10_kucuk_parcalar":
@@ -848,7 +865,7 @@ for n in NAMES:
             back = np.array(R).T
             ASM[n] = m.translate([0, 0, z0]).transform(affine(back))
     bb = m.bounding_box()
-    PRN[n] = clean(m.translate([-(bb[0] + bb[3]) / 2, -(bb[1] + bb[4]) / 2, -bb[2]]))
+    PRN[n] = kenar_kapat(clean(m.translate([-(bb[0] + bb[3]) / 2, -(bb[1] + bb[4]) / 2, -bb[2]])))
 
 # patlatilmis gorunum (mm; model -Y sag taraf)
 EXPLODE = {"1_govde_sol": [0, 30, 0], "2_govde_sag": [0, -30, 0], "3_ana_rotor": [0, 0, 62],

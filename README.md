@@ -106,7 +106,8 @@ Boyayı yapıştırmadan önce yap; yapışma yüzlerini boyasız bırak. Yapı�
 
 1. Büyük pimi kabindeki, küçük pimi kuyruk tarafındaki yuvaya (`2_govde_sag`) kesik köşesi üst öne gelecek
    şekilde sok, `1_govde_sol`u üstüne kapat. Kesit yüzüne yapıştırıcı sür, lastik veya bantla sıkılı tut.
-2. Antenleri çerçeveden kes. Uçları 2 × 1 mm yassı dildir, kokpit üstündeki dikdörtgen yuvalara girer.
+2. Antenleri çerçeveden kes. Uçları 1,5 × 1 mm yassı dildir, kokpit üstündeki yuvalara girer. Dilin alt arka köşesi
+   kırıktır; ters takarsan en az 0,7 mm yukarıda kalır. İki anten aynıdır.
 3. Kuyrukta iki yuva var: sol stabilizerin dar ve yüksek kaması öndekine, sağın geniş ve alçak kaması arkadakine
    girer. Her birini kendi yanından yapıştırıcıyla tak. Yanlış yuvaya ya da ters girmez, zorlama.
 4. Burun tekerini alttan tak (pahlı köşeler öne).
