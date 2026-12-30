@@ -1,5 +1,7 @@
 # Gökbey (TAI T625) – 3D Baskı Maketi
 
+> **Baskı öncesi** · [Güncel parça ayarları ve 3MF dosyaları](BASKI.md). Aşağıdaki yön, destek veya kenarlık önerileri farklıysa güncel tabloyu kullanın.
+
 TAI T625 Gökbey genel maksat helikopterinin 1:100 ölçekli, 3D yazıcıyla basılabilir hobi modeli.
 Model tamamen Python scriptleriyle üretilir: geometri `gokbey.py` (manifold3d), renkler/renderlar
 `gokbey_blender.py` (Blender).
