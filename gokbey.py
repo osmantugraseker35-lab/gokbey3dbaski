@@ -389,7 +389,7 @@ for sd_y0, sd_y1 in ((0.05, Y), (-Y, -0.05)):
 # kapi cizgileri (0.35 mm kanal)
 lines = Manifold()
 W = 0.04
-for outer in ((2.45, 3.52, 0.62, 2.62), (3.60, 6.28, 0.62, 2.60)):
+for outer in ((2.45, 3.52, 0.62, 2.62), (3.60, 6.28, 0.62, 2.63)):     # 2.63: kaporta dibinde yaprak kalmasin
     for poly in frame_xz(outer, W):
         lines += prism_xz(poly, -Y, Y)
 # surgulu kapi rayi cizgileri ve gerisi panel cizgileri
@@ -402,6 +402,10 @@ lines += prism_xz([[1.0, 0.5], [1.0 + W, 0.5], [1.0 + W, 1.6], [1.0, 1.6]], -Y, 
 # ayni yuzeyi paylasiyordu, pencerelerde testere disleri cikiyordu); cam 0.12 mm iceride
 body = body - ((loft(FUS, shrink=-0.2 * MM) - fus_in) ^ (cut + lines))
 glass = ((loft(FUS, shrink=0.12 * MM) - fus_in) ^ cut)    # renk katmani
+# tepe cami kaportanin altina girince 0.2 mm yaprak birakiyordu: kaporta dolu kalir
+tepe = cowl ^ prism_xz([[2.60, 2.30], [3.50, 2.30], [3.50, 2.75], [2.60, 2.75]], -Y, Y)
+body += tepe
+glass -= tepe
 # burun yanlarinda pitot cubugu: 0.6 mm genis, 0.5 mm kabartma (desteksiz)
 for sd_y0, sd_y1 in ((0.05, Y), (-Y, -0.05)):
     pitot = prism_xz([[0.92, 1.24], [1.45, 1.24], [1.45, 1.30], [0.92, 1.30]], sd_y0, sd_y1) \
@@ -455,7 +459,7 @@ grooves += [both(seg(*s)) for s in (
     ((2.04, 0.62), (2.02, 1.25)), ((2.02, 1.25), (2.50, 2.38)),        # kokpit kapisi on kenari
     ((9.35, 1.60), (9.35, 2.65)), ((10.15, 1.85), (10.15, 2.65)), ((11.15, 1.95), (11.15, 2.65)),
     ((12.05, 2.05), (12.05, 2.65)), ((8.40, 2.30), (12.05, 2.30)),
-    ((0.45, 0.80), (1.00, 0.72)), ((6.30, 1.55), (8.35, 1.55)))]
+    ((0.45, 0.90), (1.00, 0.84)), ((6.30, 1.55), (8.35, 1.55)))]
 for x, z, r in ((7.40, 1.76, 0.09), (6.95, 1.075, 0.05), (9.75, 2.16, 0.07)):    # yakit / servis kapagi
     grooves.append(disc_y(x, z, r + LW) - disc_y(x, z, r))
 body -= (fus_g ^ union(grooves)) - yazi_alani - kokart_alani
@@ -515,6 +519,10 @@ shaft = cyl([9.20, 0, 2.525], [12.12, 0, 2.505], 0.085, 0.075, 24)
 for x in (9.75, 10.35, 10.95, 11.55):
     shaft -= box([x, -0.2, 2.56], [x + LW, 0.2, 2.8])
 body += shaft + ell([12.20, 0, 2.53], [0.20, 0.10, 0.11])
+# sponson kuyrugunun ic yuzu baskida havada kaliyordu: altina 45 derece ag
+for sd in (1, -1):
+    body += hull(*(box([x, sd * y, 0.66], [x + 0.01, sd * (y + 0.01), 0.78])
+                   for x, y in ((7.54, 0.06), (7.54, 0.70), (8.14, 0.70))))
 
 # antenler (bicak), karin kancasi, seyir ve cakar isiklari
 for pts in ([[10.40, 2.55], [10.52, 2.80], [10.62, 2.80], [10.64, 2.55]],
@@ -836,7 +844,10 @@ def kenar_kapat(m):
     """STL'de ikiden fazla yuzun bulustugu kenarlari mikron boyunda dolguyla kapat."""
     for tur in range(1, 6):
         me = m.to_mesh()
-        U, inv = np.unique(np.asarray(me.vert_properties, np.float32)[:, :3], axis=0, return_inverse=True)
+        # dilimleyici cok yakin koseleri birlestirir (en buyuk koordinatin milyonda biri)
+        V = np.asarray(me.vert_properties, np.float32)[:, :3]
+        _, ilk, inv = np.unique(np.round(V / (np.abs(V).max() * 1e-6)), axis=0, return_index=True, return_inverse=True)
+        U = V[ilk]
         F = inv.ravel()[np.asarray(me.tri_verts)]
         F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         e, c = np.unique(np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1), axis=0, return_counts=True)
