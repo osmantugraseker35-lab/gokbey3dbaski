@@ -8,6 +8,8 @@ Pick one file format per row. For PrusaSlicer open the 3MF file and check the ob
 
 Test profile: PrusaSlicer 2.9.8, 0.4 mm nozzle, 0.12 mm layers including the first layer, 100% scale, 3 walls, 5 bottom and top layers, 15% infill. Each file was sliced separately in a 180 × 180 × 180 mm volume. Where support is on, the threshold is 35° and the top contact distance 0.2 mm. Brim values are in mm.
 
+**Set infill to 100% by hand** in the slicer for `3_ana_rotor`, `4_kuyruk_rotoru`, `5_stabilizer_sol`, `6_stabilizer_sag`, `7_burun_teker`, `8_ana_teker_sol`, `9_ana_teker_sag`, `10_kucuk_parcalar`, `12_govde_pimleri`. The 3MF files are saved with 15%.
+
 | STL | 3MF | Brim | Support | Walls | Adjustment |
 |---|---|---:|---|---|---|
 | [10_kucuk_parcalar](renksiz_STL/10_kucuk_parcalar.stl) | [3MF](PrusaSlicer/10_kucuk_parcalar.3mf) | 0 | Off | Arachne | — |
@@ -36,6 +38,8 @@ These settings apply to the ready-made print files in the repository. Running th
 Her satırdan bir dosya biçimi seçin. PrusaSlicer için 3MF dosyasını açın ve nesne ayarlarını tablodan kontrol edin. STL kullanıyorsanız ayarları elle girin. Adetler ve montaj sırası için [README](README.md) dosyasına bakın.
 
 Deneme profili PrusaSlicer 2.9.8, 0,4 mm uç, ilk katman dahil 0,12 mm katman, %100 ölçek, 3 duvar, 5 alt ve üst katman, %15 dolgu. Her dosya 180 × 180 × 180 mm hacimde ayrı dilimlendi. Destek açık olanlarda eşik 35°, üst temas mesafesi 0,2 mm. Kenarlık değerleri mm cinsindendir.
+
+**Şu parçalarda dilimleyicide dolguyu elle %100 yapın:** `3_ana_rotor`, `4_kuyruk_rotoru`, `5_stabilizer_sol`, `6_stabilizer_sag`, `7_burun_teker`, `8_ana_teker_sol`, `9_ana_teker_sag`, `10_kucuk_parcalar`, `12_govde_pimleri`. 3MF dosyaları %15 ile kayıtlıdır.
 
 | STL | 3MF | Kenarlık | Destek | Duvar | Düzenleme |
 |---|---|---:|---|---|---|

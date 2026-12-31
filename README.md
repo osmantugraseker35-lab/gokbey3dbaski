@@ -74,16 +74,16 @@ boom, black lettering on the tail boom, Turkish flag on the vertical tail.
 
 ## Print parts (`renksiz_STL/`)
 
-The STLs are saved in the orientation that sits on the bed; do not rotate, **no supports**. Right/left are the aircraft's own right and left
+The STLs are saved in the orientation that sits on the bed; do not rotate. **Supports** are on only for `1_govde_sol`, `2_govde_sag`, `4_kuyruk_rotoru`, `5_stabilizer_sol` ([BASKI.md](BASKI.md)). Right/left are the aircraft's own right and left
 (the tail rotor is on the right).
 
 | File | Face on the bed | Support |
 |---|---|---|
-| `1_govde_sol.stl` | cut face (marked SOL) | none |
-| `2_govde_sag.stl` | cut face (marked SAG), tail rotor pin on top | none |
+| `1_govde_sol.stl` | cut face (marked SOL) | on |
+| `2_govde_sag.stl` | cut face (marked SAG), tail rotor pin on top | on |
 | `3_ana_rotor.stl` | flat | none |
-| `4_kuyruk_rotoru.stl` | back face of the hub | none |
-| `5_stabilizer_sol.stl` | end plate (upright) | none |
+| `4_kuyruk_rotoru.stl` | back face of the hub | on |
+| `5_stabilizer_sol.stl` | end plate (upright) | on |
 | `6_stabilizer_sag.stl` | end plate (upright) | none |
 | `7_burun_teker.stl` | upright, flat wheel bottoms | none |
 | `8_ana_teker_sol.stl` | inner face of the wheel (marked SOL) | none |
@@ -98,7 +98,7 @@ and their ceilings are short bridges. If tight, sand the faces of the pin lightl
 
 Recommendations (0.4 mm nozzle): 0.12 mm layers, 15% infill on the fuselage, 100% on small parts. Use a brim on the stabilizers, nose wheel
 and small parts, and slow the print down. On the fuselage halves the undersides of the exhaust and the back of the sponson
-are flatter than 45°; they print without support but may come out slightly rough. A 0.2 mm nozzle gives better fine detail.
+are flatter than 45°; supports are on for the fuselage halves ([BASKI.md](BASKI.md)). A 0.2 mm nozzle gives better fine detail.
 
 ## Stand
 
@@ -225,16 +225,16 @@ kirişinin başında bir kırmızı-beyaz kokart, kuyruk bomunda siyah yazı, di
 
 ## Baskı parçaları (`renksiz_STL/`)
 
-STL'ler tablaya oturacak yönde kayıtlıdır; döndürme, **destek yok**. Sağ/sol uçağın kendi sağı ve solu
+STL'ler tablaya oturacak yönde kayıtlıdır; döndürme. **Destek** yalnız `1_govde_sol`, `2_govde_sag`, `4_kuyruk_rotoru`, `5_stabilizer_sol` için açık ([BASKI.md](BASKI.md)). Sağ/sol uçağın kendi sağı ve solu
 (kuyruk rotoru sağda).
 
 | Dosya | Tablaya basan yüz | Destek |
 |---|---|---|
-| `1_govde_sol.stl` | kesit yüzü (SOL yazılı) | yok |
-| `2_govde_sag.stl` | kesit yüzü (SAG yazılı), kuyruk rotoru pimi üstte | yok |
+| `1_govde_sol.stl` | kesit yüzü (SOL yazılı) | var |
+| `2_govde_sag.stl` | kesit yüzü (SAG yazılı), kuyruk rotoru pimi üstte | var |
 | `3_ana_rotor.stl` | düz | yok |
-| `4_kuyruk_rotoru.stl` | göbeğin arka yüzü | yok |
-| `5_stabilizer_sol.stl` | uç plakası (dik) | yok |
+| `4_kuyruk_rotoru.stl` | göbeğin arka yüzü | var |
+| `5_stabilizer_sol.stl` | uç plakası (dik) | var |
 | `6_stabilizer_sag.stl` | uç plakası (dik) | yok |
 | `7_burun_teker.stl` | dik, düz tekerlek altları | yok |
 | `8_ana_teker_sol.stl` | tekerin iç yüzü (SOL yazılı) | yok |
@@ -249,7 +249,7 @@ var, tavanları kısa köprüdür. Sıkı gelirse pimin yüzlerini hafifçe zım
 
 Öneriler (0,4 mm uç): 0,12 mm katman, gövdede %15 doluluk, küçük parçalarda %100. Stabilizer, burun tekeri
 ve küçük parçalarda kenarlık (brim) kullan, baskıyı yavaşlat. Gövde yarılarında egzozun ve sponson arkasının
-alt yüzü 45°'den yatıktır; desteksiz basılır ama hafif pürüzlü çıkabilir. İnce detay için 0,2 mm uç daha iyi sonuç verir.
+alt yüzü 45°'den yatıktır; gövde yarılarında destek açıktır ([BASKI.md](BASKI.md)). İnce detay için 0,2 mm uç daha iyi sonuç verir.
 
 ## Stand
 
